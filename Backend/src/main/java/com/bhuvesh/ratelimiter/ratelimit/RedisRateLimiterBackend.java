@@ -3,10 +3,12 @@ package com.bhuvesh.ratelimiter.ratelimit;
 import lombok.Getter;
 import org.springframework.data.redis.core.RedisTemplate;
 import java.util.Set;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 /**
  * Redis-based distributed rate limiter backend.
- * Uses Redis for shared state across multiple application instances.
  */
 @Getter
 public class RedisRateLimiterBackend implements RateLimiterBackend {
@@ -30,16 +32,30 @@ public class RedisRateLimiterBackend implements RateLimiterBackend {
         switch (config.getAlgorithm()) {
             case TOKEN_BUCKET:
                 return new RedisTokenBucket(redisKey, config.getCapacity(), config.getRefillRate(), redisTemplate);
-            case SLIDING_WINDOW:
-                // For now, fallback to TokenBucket for SlidingWindow in Redis
-                return new RedisTokenBucket(redisKey, config.getCapacity(), config.getRefillRate(), redisTemplate);
             case FIXED_WINDOW:
                 return new RedisFixedWindow(redisKey, config.getCapacity(), config.getRefillRate(), redisTemplate);
             case LEAKY_BUCKET:
                 return new RedisLeakyBucket(redisKey, config.getCapacity(), config.getRefillRate(), redisTemplate);
+            case SLIDING_WINDOW:
+                return new RedisTokenBucket(redisKey, config.getCapacity(), config.getRefillRate(), redisTemplate);
+            case COMPOSITE:
+                return createComposite(key, config);
             default:
                 throw new IllegalArgumentException("Unknown algorithm: " + config.getAlgorithm());
         }
+    }
+
+    private RateLimiter createComposite(String key, RateLimitConfig config) {
+        List<LimitComponent> components = new ArrayList<>();
+        if (config.getLayers() != null) {
+            for (int i = 0; i < config.getLayers().size(); i++) {
+                RateLimitConfig layerConfig = config.getLayers().get(i);
+                // Recursively get individual limiters for each layer
+                RateLimiter limiter = getRateLimiter(key + ":layer:" + i, layerConfig);
+                components.add(new LimitComponent("layer-" + i, limiter, 1.0, i));
+            }
+        }
+        return new CompositeRateLimiter(components, config.getCombinationLogic() != null ? config.getCombinationLogic() : CombinationLogic.ALL_MUST_PASS);
     }
     
     @Override
@@ -59,9 +75,7 @@ public class RedisRateLimiterBackend implements RateLimiterBackend {
     public void clear() {
         try {
             Set<String> keys = redisTemplate.keys(keyPrefix + "*");
-            if (keys != null && !keys.isEmpty()) {
-                redisTemplate.delete(keys);
-            }
+            if (keys != null && !keys.isEmpty()) redisTemplate.delete(keys);
         } catch (Exception e) {
         }
     }

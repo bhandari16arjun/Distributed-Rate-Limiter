@@ -28,6 +28,10 @@ public class RateLimiterConfiguration {
         private Long cleanupIntervalMs;
         private RateLimitAlgorithm algorithm;
         
+        // Composite Fields
+        private CombinationLogic combinationLogic;
+        private java.util.List<CompositeLayerConfig> layers;
+        
         public int getCapacity() {
             return capacity;
         }
@@ -59,6 +63,38 @@ public class RateLimiterConfiguration {
         public void setAlgorithm(RateLimitAlgorithm algorithm) {
             this.algorithm = algorithm;
         }
+
+        public CombinationLogic getCombinationLogic() {
+            return combinationLogic;
+        }
+
+        public void setCombinationLogic(CombinationLogic combinationLogic) {
+            this.combinationLogic = combinationLogic;
+        }
+
+        public java.util.List<CompositeLayerConfig> getLayers() {
+            return layers;
+        }
+
+        public void setLayers(java.util.List<CompositeLayerConfig> layers) {
+            this.layers = layers;
+        }
+    }
+
+    public static class CompositeLayerConfig {
+        private String name;
+        private RateLimitAlgorithm algorithm;
+        private int capacity;
+        private int refillRate;
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+        public RateLimitAlgorithm getAlgorithm() { return algorithm; }
+        public void setAlgorithm(RateLimitAlgorithm algorithm) { this.algorithm = algorithm; }
+        public int getCapacity() { return capacity; }
+        public void setCapacity(int capacity) { this.capacity = capacity; }
+        public int getRefillRate() { return refillRate; }
+        public void setRefillRate(int refillRate) { this.refillRate = refillRate; }
     }
     
     // Default getters and setters
