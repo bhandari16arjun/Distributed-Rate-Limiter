@@ -34,7 +34,7 @@ public class SecurityFilter implements Filter {
 
         if (!isRequestSizeValid(httpRequest)) {
             httpResponse.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
-            httpResponse.getWriter().write("{"error":"Request size exceeds maximum allowed size"}");
+            httpResponse.getWriter().write("{\"error\":\"Request size exceeds maximum allowed size\"}");
             httpResponse.setContentType("application/json");
             return;
         }

@@ -43,8 +43,8 @@ public class AdminAuthConfiguration implements WebMvcConfigurer {
             }
 
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setHeader("WWW-Authenticate", "Basic realm="Admin"");
-            response.getWriter().write("{"error":"Unauthorized","message":"Admin credentials required"}");
+            response.setHeader("WWW-Authenticate", "Basic realm=\"Admin\"");
+            response.getWriter().write("{\"error\":\"Unauthorized\",\"message\":\"Admin credentials required\"}");
             response.setContentType("application/json");
             return false;
         }

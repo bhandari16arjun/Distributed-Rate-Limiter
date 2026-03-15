@@ -124,6 +124,29 @@ public class AdaptiveRateLimitEngine {
         return keys;
     }
     
+    public AdaptiveStatusInfo getStatus(String key) {
+        AdaptedLimits adapted = adaptedLimits.get(key);
+        RateLimitConfig config = configurationResolver.resolveConfig(key);
+        
+        if (adapted == null) {
+            return new AdaptiveStatusInfo("STATIC", 0.0, 
+                config.getCapacity(), config.getRefillRate(), 
+                config.getCapacity(), config.getRefillRate(), new HashMap<>());
+        }
+        
+        return new AdaptiveStatusInfo("ADAPTIVE", adapted.confidence, 
+            adapted.originalCapacity, adapted.originalRefillRate, 
+            adapted.adaptedCapacity, adapted.adaptedRefillRate, adapted.reasoning);
+    }
+
+    public void setOverride(String key, AdaptationOverride override) {
+        manualOverrides.put(key, override);
+    }
+
+    public void removeOverride(String key) {
+        manualOverrides.remove(key);
+    }
+    
     public AdaptedLimits getAdaptedLimits(String key) { return adaptedLimits.get(key); }
     
     public void recordTrafficEvent(String key, int tokens, boolean allowed) {
@@ -133,6 +156,11 @@ public class AdaptiveRateLimitEngine {
         behaviorModeler.recordRequest(key, tokens, allowed);
         anomalyDetector.recordTrafficRate(key, tokens);
     }
+
+    public record AdaptiveStatusInfo(String mode, double confidence, 
+                                    int originalCapacity, int originalRefillRate,
+                                    int currentCapacity, int currentRefillRate,
+                                    Map<String, String> reasoning) {}
 
     public record AdaptedLimits(int originalCapacity, int originalRefillRate, 
                                int adaptedCapacity, int adaptedRefillRate,

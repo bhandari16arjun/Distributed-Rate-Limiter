@@ -1,4 +1,4 @@
-package dev.bnacar.distributedratelimiter.ratelimit;
+package com.bhuvesh.ratelimiter.ratelimit;
 
 /**
  * Represents a single rate limiting component within a composite rate limiter.

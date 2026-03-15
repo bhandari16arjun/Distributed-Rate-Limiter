@@ -20,7 +20,6 @@ public class MetricsService {
     private final AtomicLong totalAllowedRequests = new AtomicLong(0);
     private final AtomicLong totalDeniedRequests = new AtomicLong(0);
     private final AtomicLong totalBucketCreations = new AtomicLong(0);
-    private final AtomicLong totalBucketCleanups = new AtomicLong(0);
     private final AtomicLong totalProcessingTimeMs = new AtomicLong(0);
     private volatile boolean redisConnected = false;
     private ScheduledExecutorService healthCheckExecutor;
@@ -45,13 +44,15 @@ public class MetricsService {
 
     @PostConstruct
     public void initialize() {
+        
         healthCheckExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "Redis-Health-Check");
             t.setDaemon(true);
             return t;
         });
         
-        healthCheckExecutor.scheduleWithFixedDelay(this::checkRedisHealth, 0, 30, TimeUnit.SECONDS);
+        // Check every 2 seconds for high-fidelity dashboard status
+        healthCheckExecutor.scheduleWithFixedDelay(this::checkRedisHealth, 0, 2, TimeUnit.SECONDS);
     }
 
     private void checkRedisHealth() {
@@ -69,6 +70,10 @@ public class MetricsService {
                 redisConnected = false;
             }
         }
+    }
+
+    public boolean isRedisConnected() {
+        return redisConnected;
     }
 
     @PreDestroy
@@ -92,40 +97,23 @@ public class MetricsService {
         totalDeniedRequests.incrementAndGet();
     }
 
-    public void recordBucketCreation(String key) {
-        KeyMetricsData data = keyMetrics.computeIfAbsent(key, k -> new KeyMetricsData());
-        data.bucketCreations.incrementAndGet();
-        data.updateAccessTime();
-        totalBucketCreations.incrementAndGet();
-    }
-
     public void recordProcessingTime(String key, long processingTimeMs) {
         KeyMetricsData data = keyMetrics.computeIfAbsent(key, k -> new KeyMetricsData());
         data.totalProcessingTime.addAndGet(processingTimeMs);
         data.updateAccessTime();
         totalProcessingTimeMs.addAndGet(processingTimeMs);
-        
-        if (processingTimeMs > 10) {
-            log.warn("Slow rate limit processing detected: key={}, processing_time_ms={}", key, processingTimeMs);
-        }
     }
 
     public MetricsResponse getMetrics() {
         Map<String, MetricsResponse.KeyMetrics> metrics = new ConcurrentHashMap<>();
-        
         keyMetrics.forEach((key, data) -> {
             metrics.put(key, new MetricsResponse.KeyMetrics(
-                data.allowedRequests.get(),
-                data.deniedRequests.get(),
-                data.lastAccessTime
+                data.allowedRequests.get(), data.deniedRequests.get(), data.lastAccessTime
             ));
         });
 
         return new MetricsResponse(
-            metrics,
-            redisConnected,
-            totalAllowedRequests.get(),
-            totalDeniedRequests.get()
+            metrics, redisConnected, totalAllowedRequests.get(), totalDeniedRequests.get()
         );
     }
 

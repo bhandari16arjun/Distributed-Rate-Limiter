@@ -3,19 +3,18 @@ package com.bhuvesh.ratelimiter.model;
 import com.bhuvesh.ratelimiter.ratelimit.CombinationLogic;
 import lombok.Getter;
 import lombok.ToString;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 import java.util.Map;
 
-/**
- * Extended response for composite rate limiting that includes details
- * about individual component results and combination logic.
- */
 @Getter
 @ToString(callSuper = true)
+@NoArgsConstructor
 public class CompositeRateLimitResponse extends RateLimitResponse {
     
-    private final Map<String, ComponentResult> componentResults;
-    private final String limitingComponent;
-    private final CombinationResult combinationResult;
+    private Map<String, ComponentResult> componentResults;
+    private String limitingComponent;
+    private CombinationResult combinationResult;
     
     public CompositeRateLimitResponse(String key, int tokensRequested, boolean allowed,
                                     Map<String, ComponentResult> componentResults,
@@ -30,19 +29,21 @@ public class CompositeRateLimitResponse extends RateLimitResponse {
     @Getter
     @ToString
     @AllArgsConstructor
+    @NoArgsConstructor
     public static class ComponentResult {
-        private final boolean allowed;
-        private final int currentTokens;
-        private final int capacity;
-        private final String scope;
+        private boolean allowed;
+        private int currentTokens;
+        private int capacity;
+        private String scope;
     }
     
     @Getter
     @ToString
     @AllArgsConstructor
+    @NoArgsConstructor
     public static class CombinationResult {
-        private final CombinationLogic logic;
-        private final double overallScore;
-        private final Map<String, Double> componentScores;
+        private CombinationLogic logic;
+        private double overallScore;
+        private Map<String, Double> componentScores;
     }
 }

@@ -1,4 +1,4 @@
-package dev.bnacar.distributedratelimiter.ratelimit;
+package com.bhuvesh.ratelimiter.ratelimit;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;

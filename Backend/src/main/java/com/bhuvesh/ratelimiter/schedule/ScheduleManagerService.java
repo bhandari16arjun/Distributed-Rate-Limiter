@@ -93,7 +93,7 @@ public class ScheduleManagerService {
     
     private boolean matchesPattern(String key, String pattern) {
         if (pattern.equals("*")) return true;
-        String regex = pattern.replace(".", "\.").replace("*", ".*");
+        String regex = pattern.replace(".", "\\.").replace("*", ".*");
         return key.matches("^" + regex + "$");
     }
     

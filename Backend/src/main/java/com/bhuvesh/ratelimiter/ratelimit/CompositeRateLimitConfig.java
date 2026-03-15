@@ -1,4 +1,4 @@
-package dev.bnacar.distributedratelimiter.ratelimit;
+package com.bhuvesh.ratelimiter.ratelimit;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
