@@ -18,14 +18,8 @@ export default function Configuration() {
     layers: []
   });
 
-  const [keys, setKeys] = useState<any[]>([
-    { id: '1', key: 'user:premium_vip', capacity: 1000, refillRate: 100, algorithm: 'TOKEN_BUCKET' },
-    { id: '2', key: 'user:suspended_404', capacity: 1, refillRate: 1, algorithm: 'FIXED_WINDOW' },
-  ]);
-  const [patterns, setPatterns] = useState<any[]>([
-    { id: 'p1', pattern: '/api/v1/public/*', capacity: 500, algorithm: 'SLIDING_WINDOW' },
-    { id: 'p2', pattern: '/api/v1/internal/*', capacity: 50, algorithm: 'COMPOSITE', logic: 'ALL_MUST_PASS', layers: [] },
-  ]);
+  const [keys, setKeys] = useState<any[]>([]);
+  const [patterns, setPatterns] = useState<any[]>([]);
 
   // Modal State
   const [modal, setModal] = useState<{ open: boolean; type: 'key' | 'pattern' | 'global'; editingId: string | null }>({
@@ -54,6 +48,34 @@ export default function Configuration() {
           logic: data.defaultCombinationLogic || 'ALL_MUST_PASS',
           layers: data.defaultLayers || []
         });
+
+        // Map keys from backend
+        if (data.keys) {
+          const mappedKeys = Object.entries(data.keys).map(([key, config]: [string, any], index) => ({
+            id: `k-${index}`,
+            key,
+            capacity: config.capacity,
+            refillRate: config.refillRate,
+            algorithm: config.algorithm,
+            logic: config.combinationLogic,
+            layers: config.layers
+          }));
+          setKeys(mappedKeys);
+        }
+
+        // Map patterns from backend
+        if (data.patterns) {
+          const mappedPatterns = Object.entries(data.patterns).map(([pattern, config]: [string, any], index) => ({
+            id: `p-${index}`,
+            pattern,
+            capacity: config.capacity,
+            refillRate: config.refillRate,
+            algorithm: config.algorithm,
+            logic: config.combinationLogic,
+            layers: config.layers
+          }));
+          setPatterns(mappedPatterns);
+        }
       }
     } catch (e) { console.error("Syncing disabled, using local preview"); }
     finally { setLoading(false); }
