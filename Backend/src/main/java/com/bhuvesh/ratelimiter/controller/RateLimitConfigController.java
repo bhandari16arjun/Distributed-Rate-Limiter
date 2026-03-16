@@ -3,6 +3,7 @@ package com.bhuvesh.ratelimiter.controller;
 import com.bhuvesh.ratelimiter.model.ConfigurationResponse;
 import com.bhuvesh.ratelimiter.model.ConfigurationStats;
 import com.bhuvesh.ratelimiter.model.DefaultConfigRequest;
+import com.bhuvesh.ratelimiter.persistence.ConfigurationPersistenceService;
 import com.bhuvesh.ratelimiter.ratelimit.ConfigurationResolver;
 import com.bhuvesh.ratelimiter.ratelimit.RateLimiterConfiguration;
 import com.bhuvesh.ratelimiter.ratelimit.DistributedRateLimiterService;
@@ -23,6 +24,7 @@ public class RateLimitConfigController {
     private final RateLimiterConfiguration configuration;
     private final ConfigurationResolver configurationResolver;
     private final DistributedRateLimiterService rateLimiterService;
+    private final ConfigurationPersistenceService persistenceService;
 
     @GetMapping
     public ResponseEntity<ConfigurationResponse> getConfiguration() {
@@ -47,20 +49,23 @@ public class RateLimitConfigController {
         if (request.getAlgorithm() != null) configuration.setAlgorithm(request.getAlgorithm());
         
         configurationResolver.clearCache();
+        persistenceService.saveToRedis();
         return ResponseEntity.ok("Default configuration updated");
     }
 
     @PostMapping("/keys/{key}")
     public ResponseEntity<String> updateKey(@PathVariable String key, @RequestBody RateLimiterConfiguration.KeyConfig config) {
-        configuration.getKeys().put(key, config);
+        configuration.putKey(key, config);
         configurationResolver.clearCache();
+        persistenceService.saveToRedis();
         return ResponseEntity.ok("Key configuration updated");
     }
 
     @PostMapping("/patterns")
     public ResponseEntity<String> updatePattern(@RequestParam String pattern, @RequestBody RateLimiterConfiguration.KeyConfig config) {
-        configuration.getPatterns().put(pattern, config);
+        configuration.putPattern(pattern, config);
         configurationResolver.clearCache();
+        persistenceService.saveToRedis();
         return ResponseEntity.ok("Pattern configuration updated");
     }
 
@@ -68,7 +73,8 @@ public class RateLimitConfigController {
     public ResponseEntity<String> reload() {
         configurationResolver.clearCache();
         rateLimiterService.clearAllBuckets();
-        return ResponseEntity.ok("Reloaded");
+        persistenceService.loadFromRedis();
+        return ResponseEntity.ok("Reloaded and configuration re-synced from Redis");
     }
 
     private Map<String, ConfigurationResponse.KeyConfigResponse> mapToResponse(Map<String, RateLimiterConfiguration.KeyConfig> source) {

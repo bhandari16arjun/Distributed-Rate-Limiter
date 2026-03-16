@@ -4,6 +4,7 @@ import com.bhuvesh.ratelimiter.model.AdminKeyStats;
 import com.bhuvesh.ratelimiter.model.AdminKeysResponse;
 import com.bhuvesh.ratelimiter.model.AdminLimitRequest;
 import com.bhuvesh.ratelimiter.model.AdminLimitResponse;
+import com.bhuvesh.ratelimiter.persistence.ConfigurationPersistenceService;
 import com.bhuvesh.ratelimiter.ratelimit.ConfigurationResolver;
 import com.bhuvesh.ratelimiter.ratelimit.RateLimitConfig;
 import com.bhuvesh.ratelimiter.ratelimit.RateLimiterConfiguration;
@@ -29,6 +30,7 @@ public class AdminController {
     private final DistributedRateLimiterService rateLimiterService;
     private final RateLimiterConfiguration configuration;
     private final ConfigurationResolver configurationResolver;
+    private final ConfigurationPersistenceService persistenceService;
 
     /**
      * Get current limits for a specific key.
@@ -61,8 +63,9 @@ public class AdminController {
         keyConfig.setCleanupIntervalMs(request.getCleanupIntervalMs() != null ? request.getCleanupIntervalMs() : 60000L);
         keyConfig.setAlgorithm(request.getAlgorithm() != null ? request.getAlgorithm() : RateLimitAlgorithm.TOKEN_BUCKET);
 
-        configuration.getKeys().put(key, keyConfig);
+        configuration.putKey(key, keyConfig);
         configurationResolver.clearCache();
+        persistenceService.saveToRedis();
 
         RateLimitConfig updatedConfig = configurationResolver.resolveConfig(key);
         return ResponseEntity.ok(new AdminLimitResponse(true, key, updatedConfig, "Configuration updated successfully"));
@@ -73,8 +76,9 @@ public class AdminController {
      */
     @DeleteMapping("/limits/{key}")
     public ResponseEntity<String> removeKeyLimits(@PathVariable String key) {
-        configuration.getKeys().remove(key);
+        configuration.removeKey(key);
         configurationResolver.clearCache();
+        persistenceService.saveToRedis();
         return ResponseEntity.ok("Limits removed for key: " + key);
     }
 
