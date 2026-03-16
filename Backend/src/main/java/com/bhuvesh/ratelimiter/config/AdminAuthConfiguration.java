@@ -30,6 +30,11 @@ public class AdminAuthConfiguration implements WebMvcConfigurer {
 
         @Override
         public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+            // Allow OPTIONS requests for CORS preflight
+            if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+                return true;
+            }
+
             String authHeader = request.getHeader("Authorization");
             
             if (authHeader != null && authHeader.startsWith("Basic ")) {

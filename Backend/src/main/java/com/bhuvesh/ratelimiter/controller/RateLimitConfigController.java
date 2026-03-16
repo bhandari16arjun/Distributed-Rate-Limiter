@@ -39,6 +39,17 @@ public class RateLimitConfigController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/default")
+    public ResponseEntity<String> updateDefaultConfig(@RequestBody DefaultConfigRequest request) {
+        if (request.getCapacity() != null) configuration.setCapacity(request.getCapacity());
+        if (request.getRefillRate() != null) configuration.setRefillRate(request.getRefillRate());
+        if (request.getWindowMs() != null) configuration.setCleanupIntervalMs(request.getWindowMs());
+        if (request.getAlgorithm() != null) configuration.setAlgorithm(request.getAlgorithm());
+        
+        configurationResolver.clearCache();
+        return ResponseEntity.ok("Default configuration updated");
+    }
+
     @PostMapping("/keys/{key}")
     public ResponseEntity<String> updateKey(@PathVariable String key, @RequestBody RateLimiterConfiguration.KeyConfig config) {
         configuration.getKeys().put(key, config);
